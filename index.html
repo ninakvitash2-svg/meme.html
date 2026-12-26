@@ -1,1 +1,434 @@
 
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>МЕМОЛОГІЯ — Internet Meme Quiz</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101710;color:#f4f5eb;
+ font-family:Arial,sans-serif;min-height:100vh;
+}
+header{
+ text-align:center;padding:35px 15px;
+ background:linear-gradient(130deg,#192d20,#435d35);
+ border-bottom:3px solid #b4d77b;
+}
+header h1{font-size:clamp(35px,7vw,60px);color:#d4ef9b;margin:12px}
+header p{color:#d7e4cf}
+.container{max-width:850px;margin:25px auto;padding:15px}
+.panel{
+ background:#1c291f;border:1px solid #50654b;
+ border-radius:18px;padding:25px;
+ box-shadow:0 12px 35px #0005;
+}
+h2{color:#d4ef9b}
+.tag{
+ display:inline-block;background:#344b32;color:#d7efaa;
+ padding:7px 13px;border-radius:20px;font-size:12px;
+}
+button{
+ padding:13px 17px;border:0;border-radius:10px;
+ background:#b4d77b;color:#172016;font-weight:bold;
+ cursor:pointer;font-size:14px;
+}
+button:hover{background:#d4ed9f}
+button:disabled{cursor:default;opacity:1}
+.categories{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
+.cat{background:#304331;color:white;border:1px solid #617b57}
+.cat.active{background:#b4d77b;color:#152015}
+.meme-image{
+ min-height:190px;border-radius:16px;
+ background:linear-gradient(140deg,#354b36,#202d24);
+ display:flex;align-items:center;justify-content:center;
+ flex-direction:column;text-align:center;
+ margin:20px 0;padding:15px;
+ border:1px solid #617b57;
+}
+.meme-image .emoji{font-size:85px;line-height:1.4}
+.meme-image .caption{font-size:20px;font-weight:bold;margin-top:10px}
+.meme-image small{color:#c7d4c0;margin-top:8px}
+.answers{display:grid;gap:11px;margin-top:20px}
+.answer{
+ background:#2b3c2e;color:white;
+ border:1px solid #52694e;text-align:left;
+ line-height:1.4;
+}
+.answer.correct{background:#27603b;border:2px solid #83d89a}
+.answer.wrong{background:#733e38;border:2px solid #e58d82}
+.info{display:flex;justify-content:space-between;color:#c8d7bf;font-size:14px}
+.progress{height:8px;background:#354435;border-radius:10px;margin:15px 0 25px}
+#bar{height:100%;background:#b4d77b;width:0%;transition:.3s}
+#feedback{display:none;background:#293b2c;padding:16px;border-radius:12px;margin-top:20px;line-height:1.6}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+.stat{background:#2c3d2d;border-radius:12px;padding:15px;text-align:center}
+.stat strong{font-size:27px;color:#d4ef9b;display:block}
+footer{text-align:center;padding:25px;color:#aab9a2;font-size:12px}
+@media(max-width:500px){
+ .categories,.grid{grid-template-columns:1fr}
+ .panel{padding:17px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div>🇺🇦 DIGITAL CULTURE · INTERNET FOLKLORE</div>
+ <h1>МЕМОЛОГІЯ</h1>
+ <p>Від «бавовни» до Doge: досліджуємо мову інтернету</p>
+</header>
+
+<div class="container">
+
+<section id="start" class="panel">
+ <span class="tag">ІНТЕРАКТИВНА ГРА</span>
+ <h2>Наскільки добре ти знаєш меми?</h2>
+ <p>Перевір свої знання про український військовий фольклор, світові меми та сучасну інтернет-культуру.</p>
+
+ <h3>Обери категорію:</h3>
+ <div class="categories">
+  <button class="cat active" onclick="choose('all',this)">🌐 Усі меми</button>
+  <button class="cat" onclick="choose('ua',this)">🇺🇦 Українські</button>
+  <button class="cat" onclick="choose('world',this)">🌍 Світові</button>
+  <button class="cat" onclick="choose('modern',this)">😂 Сучасні</button>
+  <button class="cat" onclick="choose('analysis',this)">🧠 Аналіз мемів</button>
+ </div>
+ <p>Кожна правильна відповідь приносить 10 балів. Після відповіді ти отримаєш пояснення значення мему.</p>
+ <button onclick="startGame()">ПОЧАТИ ГРУ →</button>
+</section>
+
+<section id="game" class="panel hidden">
+ <div class="info">
+  <span id="number"></span>
+  <span id="score">0 балів</span>
+ </div>
+ <div class="progress"><div id="bar"></div></div>
+ <span class="tag" id="category"></span>
+ <h2 id="question"></h2>
+ <div class="meme-image">
+  <div class="emoji" id="emoji"></div>
+  <div class="caption" id="caption"></div>
+  <small id="description"></small>
+ </div>
+ <div class="answers" id="answers"></div>
+ <div id="feedback"></div>
+ <button id="next" class="hidden" onclick="nextQuestion()">НАСТУПНЕ →</button>
+</section>
+
+<section id="result" class="panel hidden">
+ <span class="tag">РЕЗУЛЬТАТ</span>
+ <h2>Тест завершено!</h2>
+ <div class="meme-image">
+  <div class="emoji" id="finalEmoji">🏆</div>
+  <div class="caption" id="finalTitle"></div>
+ </div>
+ <div class="grid">
+  <div class="stat"><strong id="finalScore">0</strong>Набрані бали</div>
+  <div class="stat"><strong id="correctCount">0</strong>Правильні відповіді</div>
+  <div class="stat"><strong id="totalCount">0</strong>Усього запитань</div>
+  <div class="stat"><strong id="percent">0%</strong>Результативність</div>
+ </div>
+ <h3>Що показав твій результат?</h3>
+ <p id="finalText"></p>
+ <button onclick="startGame()">ГРАТИ ЩЕ РАЗ ↻</button>
+ <button onclick="location.reload()" style="margin-top:10px;background:#405b42;color:white">ГОЛОВНЕ МЕНЮ</button>
+</section>
+
+</div>
+<footer>МЕМОЛОГІЯ · Навчальний проєкт · Цифровий фольклор</footer>
+
+<script>
+const data = [
+{
+cat:"ua",name:"Український військовий фольклор",
+emoji:"🌸",caption:"БАВОВНА",
+desc:"Коли звичайне слово набуває нового значення",
+q:"Що означає «бавовна» в українському інтернет-фольклорі?",
+a:["Звичайну рослину","Іронічне позначення вибухів","Назву військового підрозділу","Вид одягу"],
+correct:1,
+why:"Це евфемізм і семантичне переосмислення. Слово отримало нове переносне значення. Прагматична функція — іронія та гумористичне висловлення суспільної реакції."
+},
+{
+cat:"ua",name:"Український військовий фольклор",
+emoji:"📍",caption:"ЧОРНОБАЇВКА",
+desc:"Легендарний мем про повторення помилок",
+q:"Що символізує Чорнобаївка в мемній культурі?",
+a:["Туристичний центр","Повторення невдалих дій російських військ","Місце проведення фестивалю","Назву комп'ютерної гри"],
+correct:1,
+why:"Назва стала символом повторюваних невдач. Прагматична функція — сатира, іронія та критика."
+},
+{
+cat:"ua",name:"Український військовий фольклор",
+emoji:"🚜",caption:"ТРАКТОРНІ ВІЙСЬКА",
+desc:"Українська винахідливість у мемах",
+q:"Яку ідею передає мем про тракторні війська?",
+a:["Рекламу техніки","Гумористичне зображення винахідливості українців","Прогноз погоди","Історію машинобудування"],
+correct:1,
+why:"Мем перетворює реальні суспільні події на гумористичний образ. Його функції — гумор, самоіронія та формування спільної ідентичності."
+},
+{
+cat:"ua",name:"Український військовий фольклор",
+emoji:"🍞",caption:"ПАЛЯНИЦЯ",
+desc:"Слово, яке стало культурним символом",
+q:"Чому паляниця стала відомим символом?",
+a:["Це назва гри","Це традиційна страва та мовний маркер української ідентичності","Це назва міста","Це інтернет-платформа"],
+correct:1,
+why:"Звичайне слово набуло додаткового культурного значення. Прагматична функція — упізнавання, єднання та підкреслення національної ідентичності."
+},
+{
+cat:"ua",name:"Український військовий фольклор",
+emoji:"🚢",caption:"РУССКИЙ ВОЕННЫЙ КОРАБЛЬ...",
+desc:"Фраза, яка стала символом спротиву",
+q:"Яку функцію виконує відома фраза про російський військовий корабель?",
+a:["Рекламну","Символічну — вираження непокори та спротиву","Інформаційну про погоду","Розважальну без контексту"],
+correct:1,
+why:"Вислів перетворився на культурний символ. Його повторення в різних контекстах — приклад інтертекстуальності."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"🐕",caption:"DOGE",
+desc:"Much wow. Very internet.",
+q:"Що зазвичай передає мем Doge?",
+a:["Офіційні новини","Іронічні думки та перебільшені емоції","Наукові факти","Рекламу"],
+correct:1,
+why:"Doge використовує зображення собаки та навмисно кумедні мовні конструкції. Прагматична функція — гумор, гра з мовою та вираження емоцій."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"🕺",caption:"DISTRACTED BOYFRIEND",
+desc:"Коли щось нове відволікає від старого",
+q:"Яку ситуацію найчастіше зображує цей мем?",
+a:["Людина обирає між двома варіантами, відволікаючись на третій","Людина спить","Людина святкує перемогу","Людина читає книгу"],
+correct:0,
+why:"Мем є візуальною метафорою відволікання та спокуси. Його значення змінюється залежно від підписів."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"🐱",caption:"WOMAN YELLING AT CAT",
+desc:"Емоційна суперечка з котом",
+q:"Чому цей мем став універсальним?",
+a:["Через рекламу котячого корму","Дозволяє показувати конфлікт двох протилежних позицій","Через музичний кліп","Через спортивні змагання"],
+correct:1,
+why:"Поєднання двох емоційно контрастних зображень створює комічний ефект. Прагматична функція — іронічне відображення суперечок."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"🐸",caption:"PEPE THE FROG",
+desc:"Жаба, яка стала інтернет-символом",
+q:"Що демонструє популярність Pepe the Frog?",
+a:["Неможливість зміни значення зображень","Те, що один образ може набувати різних значень у різних спільнотах","Лише дитячу аудиторію","Виключно рекламну функцію"],
+correct:1,
+why:"Це приклад контекстної залежності значення. Один і той самий образ може використовуватися з різними емоційними та ідеологічними відтінками."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"🎵",caption:"RICKROLL",
+desc:"Ти очікував одне, а отримав інше",
+q:"Що таке Rickroll?",
+a:["Музичний конкурс","Інтернет-жарт із несподіваним переходом до відомого кліпу","Вид спорту","Комп'ютерний вірус"],
+correct:1,
+why:"Це форма інтернет-пранку, побудована на обманутому очікуванні. Прагматична функція — несподіванка та гумор."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"🔥",caption:"THIS IS FINE",
+desc:"Собака серед полум'я: «Усе нормально»",
+q:"Яке значення має мем This Is Fine?",
+a:["Задоволення від відпочинку","Іронічне заперечення очевидної проблеми","Прогноз погоди","Реклама кави"],
+correct:1,
+why:"Мем використовує контраст між словами та ситуацією. Це приклад іронії, коли висловлювання суперечить реальному стану речей."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"😲",caption:"SURPRISED PIKACHU",
+desc:"Очікуваний результат, який усе одно дивує",
+q:"Коли використовують Surprised Pikachu?",
+a:["Коли результат повністю несподіваний","Коли людина удає здивування через цілком передбачуваний результат","Коли хочуть привітати когось","Коли пояснюють математику"],
+correct:1,
+why:"Гумор виникає завдяки невідповідності між передбачуваністю події та демонстративним здивуванням."
+},
+{
+cat:"world",name:"Світові меми",
+emoji:"📈",caption:"STONKS",
+desc:"Успіх, який не завжди має логіку",
+q:"Що висміює мем Stonks?",
+a:["Тільки біржові новини","Псевдоуспішні або нелогічні рішення, подані як геніальні","Шкільні оцінки","Музичні тренди"],
+correct:1,
+why:"Stonks — іронічна гра зі словом stocks. Мем висміює удавану фінансову геніальність та абсурдні рішення."
+},
+{
+cat:"modern",name:"Сучасні меми",
+emoji:"🗿",caption:"SIGMA / GIGACHAD",
+desc:"Перебільшений образ впевненості",
+q:"Що найчастіше висміюють або підкреслюють меми Gigachad?",
+a:["Образ надмірно ідеалізованої впевненості та сили","Любов до кулінарії","Історичні події","Тільки комп'ютерні ігри"],
+correct:0,
+why:"Цей образ використовують як гіперболу. Він може бути як жартівливим ідеалом, так і сатирою на інтернет-культуру маскулінності."
+},
+{
+cat:"modern",name:"Сучасні меми",
+emoji:"🧠",caption:"EXPANDING BRAIN",
+desc:"Від звичайної думки до абсурдної геніальності",
+q:"Який прийом лежить в основі Expanding Brain?",
+a:["Порівняння послідовних рівнів ідей через перебільшення","Римування","Опис природи","Офіційний стиль"],
+correct:0,
+why:"Мем використовує градацію та гіперболу. Кожен наступний рівень представляє все більш перебільшену або абсурдну ідею."
+},
+{
+cat:"modern",name:"Сучасні меми",
+emoji:"👽",caption:"ALIEN / BRAINROT",
+desc:"Абсурд, сюрреалізм і вигадані персонажі",
+q:"Що характеризує феномен Italian Brainrot?",
+a:["Сувора наукова термінологія","Абсурдні AI-образи, вигадані імена та сюрреалістичний гумор","Історичні документи","Традиційна поезія"],
+correct:1,
+why:"Це приклад абсурдистської інтернет-культури. Гумор виникає через безглузді поєднання, повторення та несподівані образи."
+},
+{
+cat:"modern",name:"Сучасні меми",
+emoji:"🚽",caption:"SKIBIDI TOILET",
+desc:"Абсурдний вірусний інтернет-всесвіт",
+q:"Що допомогло Skibidi Toilet стати популярним?",
+a:["Академічна література","Незвичайний візуальний стиль, повторюваність і короткі відео","Газетні статті","Радіопередачі"],
+correct:1,
+why:"Феномен демонструє роль короткого відеоформату, повторюваних образів і колективного поширення в сучасній мемній культурі."
+},
+{
+cat:"analysis",name:"Семантичний аналіз",
+emoji:"🎭",caption:"ІРОНІЯ",
+desc:"Слова говорять одне, а контекст — інше",
+q:"Що таке іронія в інтернет-мемах?",
+a:["Повторення одного слова","Вираження змісту через контраст між буквальним і справжнім значенням","Наукове визначення","Відсутність емоцій"],
+correct:1,
+why:"Іронія передбачає розбіжність між буквальним змістом висловлювання та тим, що насправді має на увазі автор."
+},
+{
+cat:"analysis",name:"Прагматичний аналіз",
+emoji:"💬",caption:"КОНТЕКСТ",
+desc:"Один мем — різні значення",
+q:"Чому контекст важливий для розуміння мему?",
+a:["Він не має значення","Він допомагає зрозуміти намір автора та реакцію аудиторії","Він визначає розмір зображення","Він замінює текст"],
+correct:1,
+why:"Прагматика досліджує, як висловлювання функціонує в конкретній ситуації. Без контексту мем може втратити своє справжнє значення."
+},
+{
+cat:"analysis",name:"Семантичний аналіз",
+emoji:"🔄",caption:"ПЕРЕОСМИСЛЕННЯ",
+desc:"Звичайне зображення отримує новий зміст",
+q:"Як називається явище, коли звичайний образ набуває нового значення в мемі?",
+a:["Семантичне переосмислення","Транскрипція","Диктант","Синтаксичний розбір"],
+correct:0,
+why:"Семантичне переосмислення — це зміна або розширення значення мовної одиниці чи образу залежно від нового контексту."
+},
+{
+cat:"analysis",name:"Цифровий фольклор",
+emoji:"🌐",caption:"КОЛЕКТИВНА ТВОРЧІСТЬ",
+desc:"Один шаблон — тисячі різних мемів",
+q:"Яка ознака робить меми частиною цифрового фольклору?",
+a:["Наявність лише одного автора","Можливість копіювання, зміни та колективного поширення","Обов'язкова публікація в книжці","Відсутність гумору"],
+correct:1,
+why:"Цифровий фольклор характеризується колективністю, варіативністю та активною участю аудиторії у створенні нових версій."
+}
+];
+
+let selected="all",list=[],index=0,score=0,correctAnswers=0,locked=false;
+
+function choose(cat,btn){
+ selected=cat;
+ document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));
+ btn.classList.add("active");
+}
+
+function shuffle(arr){
+ return [...arr].sort(()=>Math.random()-.5);
+}
+
+function startGame(){
+ list=shuffle(data.filter(x=>selected==="all"||x.cat===selected));
+ index=0;score=0;correctAnswers=0;
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ showQuestion();
+}
+
+function showQuestion(){
+ locked=false;
+ const q=list[index];
+ document.getElementById("number").textContent=`Запитання ${index+1}/${list.length}`;
+ document.getElementById("score").textContent=`${score} балів`;
+ document.getElementById("bar").style.width=`${index/list.length*100}%`;
+ document.getElementById("category").textContent=q.name;
+ document.getElementById("question").textContent=q.q;
+ document.getElementById("emoji").textContent=q.emoji;
+ document.getElementById("caption").textContent=q.caption;
+ document.getElementById("description").textContent=q.desc;
+ document.getElementById("feedback").style.display="none";
+ document.getElementById("next").classList.add("hidden");
+
+ const box=document.getElementById("answers");
+ box.innerHTML="";
+ q.a.forEach((a,i)=>{
+  let b=document.createElement("button");
+  b.className="answer";
+  b.textContent=a;
+  b.onclick=()=>answer(i,b);
+  box.appendChild(b);
+ });
+}
+
+function answer(i,btn){
+ if(locked)return;
+ locked=true;
+ const q=list[index];
+ document.querySelectorAll(".answer").forEach((b,j)=>{
+  b.disabled=true;
+  if(j===q.correct)b.classList.add("correct");
+ });
+ const f=document.getElementById("feedback");
+ f.style.display="block";
+ if(i===q.correct){
+  score+=10;correctAnswers++;
+  btn.classList.add("correct");
+  f.innerHTML="✅ <b>Правильно! +10 балів.</b><br><br>"+q.why;
+ }else{
+  btn.classList.add("wrong");
+  f.innerHTML="❌ <b>Не зовсім!</b><br><br>"+q.why;
+ }
+ document.getElementById("score").textContent=`${score} балів`;
+ const n=document.getElementById("next");
+ n.classList.remove("hidden");
+ n.textContent=index===list.length-1?"ПОКАЗАТИ РЕЗУЛЬТАТ →":"НАСТУПНЕ ЗАПИТАННЯ →";
+}
+
+function nextQuestion(){
+ index++;
+ if(index<list.length)showQuestion();
+ else finish();
+}
+
+function finish(){
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("bar").style.width="100%";
+ const pct=Math.round(correctAnswers/list.length*100);
+ document.getElementById("finalScore").textContent=score;
+ document.getElementById("correctCount").textContent=correctAnswers;
+ document.getElementById("totalCount").textContent=list.length;
+ document.getElementById("percent").textContent=pct+"%";
+ let title,emoji,desc;
+ if(pct>=85){title="Легенда інтернету!";emoji="🏆";desc="Ти чудово розумієш мемну культуру, її контекст, семантику та прагматику."}
+ else if(pct>=65){title="Мемний експерт!";emoji="😎";desc="Ти добре орієнтуєшся у світових та українських мемах."}
+ else if(pct>=40){title="Дослідник мемів!";emoji="🔎";desc="Ти вже знаєш чимало мемів, але маєш простір для нових відкриттів."}
+ else{title="Початківець мемології!";emoji="📚";desc="Тепер ти знаєш, що за кожним мемом може стояти ціла історія та культурний контекст."}
+ document.getElementById("finalEmoji").textContent=emoji;
+ document.getElementById("finalTitle").textContent=title;
+ document.getElementById("finalText").textContent=desc;
+}
+
+</script>
+</body>
+</html>
+
